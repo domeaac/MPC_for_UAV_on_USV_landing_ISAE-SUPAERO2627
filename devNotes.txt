@@ -22,3 +22,4 @@ WIP
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 OPEN QUESTIONS
 - real boat data
+- disturbance estimation via extended state
