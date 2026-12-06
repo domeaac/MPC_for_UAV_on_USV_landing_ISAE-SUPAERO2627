@@ -3,7 +3,7 @@ clear; close all; clc;
 % INIT
 addpath(genpath(pwd))
 model = "model_LMPC_yawVarReallyRelative2";
-StopTime = 100; % s
+StopTime = 250; % s
 
 % SETUP SCRIPTS
 settings = setupSettings();

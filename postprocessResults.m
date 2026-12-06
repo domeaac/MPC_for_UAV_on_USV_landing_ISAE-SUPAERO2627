@@ -36,7 +36,7 @@ oldVerbosity = mpcverbosity('off');   % no MPC Toolbox messages in the Command W
 %% USER SETTINGS
 runSim        = true;
 model         = "model_LMPC_yawVarReallyRelative2";
-StopTime      = 100;          % s
+StopTime      = 250;          % s
 signalsFile   = "";           % runSim = false: path to a signals.mat from an earlier run
 saveOutputs   = true;
 outRoot       = "results";
