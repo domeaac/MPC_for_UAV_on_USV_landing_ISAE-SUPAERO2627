@@ -10,8 +10,12 @@
 %   runSim = false   loads signals.mat from an earlier run and only redoes
 %                    metrics and figures (no simulation).
 %
+% Everything is shown in one window: pick a plot or table from the drop-down
+% menu at the top. Nothing is printed in the Command Window.
+%
 % Output, if saveOutputs = true: results/postproc_<yyyymmdd_HHMMSS>/
-%   fig*.png, fig*.fig      figures
+%   viewer.fig              the whole window (reopen it with openfig)
+%   fig*.png                each plot as an image
 %   metrics_per_phase.csv   metrics (rows = metrics, columns = phases)
 %   config_per_phase.csv    MPC limits and weights actually used in the run
 %   summary.txt             global results and run info
@@ -27,6 +31,7 @@
 
 clear; close all; clc;
 addpath(genpath(pwd))
+oldVerbosity = mpcverbosity('off');   % no MPC Toolbox messages in the Command Window
 
 %% USER SETTINGS
 runSim        = true;
@@ -110,7 +115,7 @@ if runSim
     end
     set_param(model, 'SignalLogging', oldModel{1}, 'SignalLoggingName', oldModel{2});
     set_param(model, 'Dirty', wasDirty);
-    if ~isempty(simErr), rethrow(simErr); end
+    if ~isempty(simErr), mpcverbosity(oldVerbosity); rethrow(simErr); end
 
     % SIGNALS on the controller time grid
     S = collectSignals(out.logsout, logSpec(:, 2:3), cfg.Ts);
@@ -144,12 +149,6 @@ D = deriveSignals(S, meta);
 [T, G] = computeMetrics(S, D, meta, arrivalRadius);
 Tcfg   = configTable(meta);
 
-fprintf('%s\n', G.lines{:});
-fprintf('\nMETRICS PER PHASE\n');
-disp(T);
-fprintf('MPC CONFIGURATION PER PHASE\n');
-disp(Tcfg);
-
 if saveOutputs
     if ~isfolder(outDir), mkdir(outDir); end
     writetable(T,    fullfile(outDir, 'metrics_per_phase.csv'), 'WriteRowNames', true);
@@ -181,6 +180,9 @@ P.segs   = phaseSegments(S.t, D.phase);
 P.labels = meta.phaseLabels;
 P.save   = saveOutputs;
 P.outDir = outDir;
+P.viewer = createViewer(outDir);   % one window, plots chosen from a drop-down menu
+
+addTablePanels(P, G, T, Tcfg);
 
 figTrajectory(P, S);
 figDistance(P, D, meta, arrivalRadius);
@@ -229,9 +231,13 @@ if ~isempty(iFinal)
         struct('tLim', [S.t(iFinal), P.tMax]));
 end
 
+% show the first page and save the whole viewer
+P.viewer.Value = 1;
+P.viewer.Callback(P.viewer, []);
 if saveOutputs
-    fprintf('\nResults saved in %s\n', outDir);
+    savefig(P.viewer.Parent, fullfile(outDir, 'viewer.fig'));
 end
+mpcverbosity(oldVerbosity);
 
 
 %% ====================================================================== %%
@@ -585,8 +591,58 @@ end
 
 % ------------------------------- figures ------------------------------- %
 
-function fig = newFigure(name, w, h)
-fig = figure('Name', name, 'Color', 'w', 'Units', 'pixels', 'Position', [60 60 w h]);
+function pop = createViewer(outDir)
+% One window: a drop-down menu on top, one panel per plot/table below.
+% The callback is self-contained, so it still works when viewer.fig is reopened.
+fig = figure('Name', 'MPC results', 'NumberTitle', 'off', 'Color', 'w', ...
+    'Units', 'pixels', 'Position', [40 40 1250 900]);
+uicontrol(fig, 'Style', 'text', 'Units', 'normalized', 'Position', [0.01 0.958 0.05 0.03], ...
+    'String', 'Show:', 'BackgroundColor', 'w', 'HorizontalAlignment', 'right', 'FontSize', 10);
+pop = uicontrol(fig, 'Style', 'popupmenu', 'Units', 'normalized', 'Position', [0.065 0.958 0.40 0.035], ...
+    'String', {' '}, 'FontSize', 10, 'Callback', @(s, ~) set(s.UserData, {'Visible'}, ...
+    num2cell(matlab.lang.OnOffSwitchState((1:numel(s.UserData))' == s.Value))));
+uicontrol(fig, 'Style', 'text', 'Units', 'normalized', 'Position', [0.48 0.958 0.51 0.03], ...
+    'String', char(outDir), 'BackgroundColor', 'w', 'HorizontalAlignment', 'right', ...
+    'ForegroundColor', [0.4 0.4 0.4], 'FontSize', 9);
+end
+
+
+function pan = newPanel(P, name)
+% New panel in the viewer, registered in the drop-down menu.
+% Plot names 'figNN_some_name' are listed as 'NN some name'.
+pop = P.viewer;
+pan = uipanel(pop.Parent, 'Units', 'normalized', 'Position', [0 0 1 0.95], ...
+    'BorderType', 'none', 'BackgroundColor', 'w', 'Visible', 'on');
+label = strrep(regexprep(name, '^fig', ''), '_', ' ');
+if isempty(pop.UserData)
+    pop.String = {label};
+else
+    pop.String = [cellstr(pop.String); {label}];
+end
+pop.UserData = [pop.UserData; pan];
+end
+
+
+function addTablePanels(P, G, T, Tcfg)
+% Text summary and the two tables as viewer pages (they replace the prints).
+pan = newPanel(P, 'Summary');
+uicontrol(pan, 'Style', 'listbox', 'Units', 'normalized', 'Position', [0.01 0.01 0.98 0.98], ...
+    'String', G.lines, 'FontName', 'Consolas', 'FontSize', 10, 'BackgroundColor', 'w', 'Max', 2, 'Value', []);
+pan.Visible = 'off';
+
+pan = newPanel(P, 'Metrics per phase');
+vals = num2cell(round(T{:, :}, 4, 'significant'));
+uitable(pan, 'Units', 'normalized', 'Position', [0.01 0.01 0.98 0.98], ...
+    'Data', [T.Properties.RowNames, vals], 'ColumnName', [{'Metric'}, T.Properties.VariableNames], ...
+    'RowName', [], 'ColumnWidth', [{300}, repmat({110}, 1, width(T))], 'FontSize', 10);
+pan.Visible = 'off';
+
+pan = newPanel(P, 'MPC configuration per phase');
+data = table2cell(Tcfg);
+data(cellfun(@isstring, data)) = cellfun(@char, data(cellfun(@isstring, data)), 'UniformOutput', false);
+uitable(pan, 'Units', 'normalized', 'Position', [0.01 0.01 0.98 0.98], 'Data', data, ...
+    'ColumnName', Tcfg.Properties.VariableNames, 'RowName', Tcfg.Properties.RowNames, 'FontSize', 10);
+pan.Visible = 'off';
 end
 
 
@@ -626,10 +682,12 @@ lg.Layout.Tile = 'north';
 end
 
 
-function saveFigure(fig, fname, P)
-if ~P.save, return; end
-exportgraphics(fig, fullfile(P.outDir, [fname '.png']), 'Resolution', 200);
-savefig(fig, fullfile(P.outDir, [fname '.fig']));
+function saveFigure(tl, pan, fname, P)
+% Exports the plot as png while its panel is visible, then hides the panel.
+if P.save
+    exportgraphics(tl, fullfile(P.outDir, [fname '.png']), 'Resolution', 200);
+end
+pan.Visible = 'off';
 end
 
 
@@ -651,8 +709,8 @@ if ~isfield(opts, 'markers'),   opts.markers = false;        end
 mk = 'none'; if opts.markers, mk = '.'; end
 
 n   = size(Y, 2);
-fig = newFigure(fname, 1100, 200*n + 110);
-tl  = tiledlayout(fig, n, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
+pan = newPanel(P, fname);
+tl  = tiledlayout(pan, n, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
 title(tl, ttl, 'FontSize', 13, 'Color', P.C.ink);
 inWin = P.t >= opts.tLim(1) & P.t <= opts.tLim(2);
 axs = gobjects(n, 1);
@@ -690,14 +748,14 @@ xlabel(axs(end), 'Time [s]', 'Color', P.C.ink);
 linkaxes(axs, 'x');
 xlim(axs(end), opts.tLim);
 addLegend(hLeg);
-saveFigure(fig, fname, P);
+saveFigure(tl, pan, fname, P);
 end
 
 
 function figTrajectory(P, S)
 fname = 'fig01_trajectory';
-fig = newFigure(fname, 1200, 560);
-tl  = tiledlayout(fig, 1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+pan = newPanel(P, fname);
+tl  = tiledlayout(pan, 1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 title(tl, 'Drone trajectory in the inertial frame (left: 3D, right: top view), coloured by phase', ...
     'FontSize', 13, 'Color', P.C.ink);
 pos = S.dronePos;
@@ -735,14 +793,14 @@ for view3 = [true false]
     if view3, hLeg = [hPh, hS, hT]; end
 end
 addLegend(hLeg);
-saveFigure(fig, fname, P);
+saveFigure(tl, pan, fname, P);
 end
 
 
 function figDistance(P, D, meta, arrivalRadius)
 fname = 'fig02_distance_phases';
-fig = newFigure(fname, 1100, 620);
-tl  = tiledlayout(fig, 2, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
+pan = newPanel(P, fname);
+tl  = tiledlayout(pan, 2, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
 title(tl, 'Distance to the target and scheduler phases', 'FontSize', 13, 'Color', P.C.ink);
 sch    = meta.scheduler;
 radii  = [sch.radius1_in, sch.radius2_in, sch.radius3_in];
@@ -777,14 +835,14 @@ shadePhases(ax2, P);
 linkaxes([ax1 ax2], 'x');
 xlim(ax2, [P.t(1) P.tMax]);
 addLegend([hD, phaseLegendHandles(ax1, P)]);
-saveFigure(fig, fname, P);
+saveFigure(tl, pan, fname, P);
 end
 
 
 function figRotors(P, S, meta)
 fname = 'fig08_rotor_speeds';
-fig = newFigure(fname, 1200, 680);
-tl  = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+pan = newPanel(P, fname);
+tl  = tiledlayout(pan, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 title(tl, 'Rotor speeds: commanded (before saturation) vs actual', 'FontSize', 13, 'Color', P.C.ink);
 axs = gobjects(4, 1);
 for i = 1:4
@@ -808,14 +866,14 @@ linkaxes(axs, 'xy');
 xlim(axs(1), [P.t(1) P.tMax]);
 ylim(axs(1), [0, 1.08*max([S.w(:); S.wCmd(:); meta.wMax])]);
 addLegend(hLeg);
-saveFigure(fig, fname, P);
+saveFigure(tl, pan, fname, P);
 end
 
 
 function figConstraintSummary(P, T)
 fname = 'fig09_constraints_actuators';
-fig = newFigure(fname, 1200, 520);
-tl  = tiledlayout(fig, 1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+pan = newPanel(P, fname);
+tl  = tiledlayout(pan, 1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 title(tl, 'Share of each phase spent outside a soft bound / at an actuator limit', ...
     'FontSize', 13, 'Color', P.C.ink);
 nP = numel(P.labels);
@@ -853,5 +911,5 @@ for g = 1:2
     if g == 1, hLeg = b(occurred); end
 end
 addLegend(hLeg);
-saveFigure(fig, fname, P);
+saveFigure(tl, pan, fname, P);
 end
