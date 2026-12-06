@@ -16,7 +16,6 @@ drone.initialDCM = [1, 0, 0;
 
 
 % Actuators modeling
-
 act.kf      = 8.54858e-6;   % N/(rad/s)^2
 act.km      = 0.016;        % m
 act.tau_up  = 0.0125;       % s

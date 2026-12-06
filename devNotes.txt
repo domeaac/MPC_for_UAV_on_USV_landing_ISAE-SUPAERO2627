@@ -21,5 +21,4 @@ WIP
 - control action analysis framework
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 OPEN QUESTIONS
-- real drone data
 - real boat data
