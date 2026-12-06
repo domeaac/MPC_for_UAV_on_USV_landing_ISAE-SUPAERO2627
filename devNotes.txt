@@ -18,8 +18,7 @@ WIP
 - custom NMPC matlab function block implementation and validation
 - wind modeling
 - robustness analysis framework 
-- control action analysis framework
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 OPEN QUESTIONS
-- real drone data
 - real boat data
