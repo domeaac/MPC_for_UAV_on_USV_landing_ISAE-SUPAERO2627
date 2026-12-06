@@ -20,6 +20,7 @@ for k = 1:numel(phases)
 
     lim.thrust = limits.thrust(k,:);
     lim.torque = limits.torque(k,:);
+    lim.yaw    = limits.yaw(k,:);
     lim.tilt   = limits.tilt(k);
     lim.vel    = limits.vel(k,:);
     lim.posMin = limits.posMin(k,:);
@@ -62,7 +63,8 @@ end
 
 function mpcobj = setLimits(mpcobj, lim)
 THRUST = 1;
-TORQUE = 2:4;
+TORQUE = 2:3;
+YAW    = 4;
 POS    = 1:3;
 VEL    = 4:6;
 TILT   = 7:8;
@@ -75,6 +77,9 @@ for i = TORQUE
     mpcobj.MV(i).Min = lim.torque(1);
     mpcobj.MV(i).Max = lim.torque(2);
 end
+
+mpcobj.MV(YAW).Min = lim.yaw(1);
+mpcobj.MV(YAW).Max = lim.yaw(2);
 
 for i = 1:3
     mpcobj.OV(POS(i)).Min  =  lim.posMin(i);

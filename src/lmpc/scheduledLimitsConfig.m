@@ -1,6 +1,6 @@
 function out = scheduledLimitsConfig()
 
-val = -20;
+val = 0;
 
 %              min  max
 out.thrust = [ -3   3 ;   % APPROACH
@@ -8,10 +8,18 @@ out.thrust = [ -3   3 ;   % APPROACH
                -3   3 ;   % LANDING
                -3   3 ];  % FLARE
 
-out.torque = [ -5   5 ;
-               -5   5 ;
-               -5   5 ;
-               -5   5 ]*1/5;
+
+%  
+out.torque = [ -0.2  0.2 ;   % APPROACH
+               -0.5  0.5 ;   % CLOSEUP
+               -0.5  0.5 ;   % LANDING
+               -0.5  0.5 ];  % FLARE
+
+%          
+out.yaw    = [ -0.06 0.06 ;
+               -0.06 0.06 ;
+               -0.06 0.06 ;
+               -0.06 0.06 ];
 
 %              [deg]
 out.tilt   = [ 20 ;
