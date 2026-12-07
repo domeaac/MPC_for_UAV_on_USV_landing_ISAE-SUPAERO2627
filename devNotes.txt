@@ -11,6 +11,14 @@ CLOSED NOTES
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%  
 KEEP IN MIND
 
+- an autocoded version on my esp32 was able to run a 41 Hz loop:
+
+Output of the sim:
+Fase	Vincoli	Tempo medio	Caso peggiore	Iterazioni (media/max)
+APPROACH	240	5.8 ms → 174 Hz	8.8 ms → 114 Hz	11 / 18
+CLOSEUP	300	16.6 ms → 60 Hz	24.2 ms → 41 Hz	39 / 63
+LANDING	300	4.1 ms → 245 Hz	18.3 ms → 55 Hz	7 / 37
+FLARE	300	1.0 ms → 1040 Hz	2.2 ms → 457 Hz	0.4 / 3
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 WIP
@@ -23,3 +31,4 @@ WIP
 OPEN QUESTIONS
 - real boat data
 - disturbance estimation via extended state
+
