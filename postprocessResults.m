@@ -20,6 +20,7 @@
 %   config_per_phase.csv    MPC limits and weights actually used in the run
 %   summary.txt             global results and run info
 %   signals.mat             resampled signals (reload them with runSim = false)
+%   animation.mp4           3D scene of drone and barge (if saveAnimation = true)
 %
 % Conventions: inertial frame with z up. MPC state x = [dp dv qv w], with
 % dp = p_drone - p_target, dv = v_drone - v_target, qv = vector part of the
@@ -43,6 +44,9 @@ outRoot       = "results";
 arrivalRadius = 0.10;         % m, |dp| below which the drone counts as on target
 tPlotMax      = [];           % s, end of the time axis in the plots ([] = auto: settled + 15 s)
 zoomWindow    = [];           % s, [t0 t1] of the input zoom plot ([] = auto: 1.5 s around the first torque saturation)
+bargeSize     = [3 1.5 0.35 0.4];  % m, barge [length width depth rake] drawn in the 3D scene (see bargeMesh)
+saveAnimation = true;         % with saveOutputs: also write animation.mp4 of the 3D scene
+animStep      = 0.1;          % s, time between two frames of the video
 
 
 %% RUN (or load)
@@ -82,7 +86,9 @@ if runSim
         gotoSource(ctrl, 'LDGflag'),  'flagLANDING',    'previous'
         gotoSource(ctrl, 'FLRflag'),  'flagFLARE',      'previous'
         gotoSource(root, 'POS'),      'dronePos',       'linear'
-        gotoSource(root, 'A'),        'targetPos',      'linear'
+        gotoSource(root, 'A'),        'targetPos',      'linear'     % boat (deck centre) position
+        gotoSource(root, 'C'),        'boatDCM',        'linear'     % boat DCM, as fed to UAV Animation
+        gotoSource(root, 'DCM'),      'droneDCM',       'linear'     % drone DCM, as fed to UAV Animation
         outPort([act '/gravity feedforward + actuators mapping']), 'wCmd',   'previous'  % before saturation
         outPort([act '/actuators modeling/Mux']),                  'w',      'linear'    % actual rotor speeds
         outPort([act '/actuators modeling']),                      'wrench', 'linear'    % actual [T Mx My Mz]
@@ -135,6 +141,7 @@ if runSim
     meta.wMin        = drone.actuators.w_min;
     meta.wMax        = drone.actuators.w_max;
     meta.wHover      = sqrt(drone.mass*environment.g/(4*drone.actuators.kf));
+    meta.rotorPos    = drone.actuators.pos;     % [x y] of the rotors, body frame
     meta.scheduler   = scheduler;
     meta.lim         = readLimits(scheduledControllersLin, phases);
     outDir = fullfile(outRoot, "postproc_" + string(datetime('now', 'Format', 'yyyyMMdd_HHmmss')));
@@ -229,6 +236,11 @@ if ~isempty(iFinal)
         [D.dp(:, 3), D.dv(:, 3)], S.ref(:, [3 6]), D.ovMin(:, [3 6]), D.ovMax(:, [3 6]), ...
         {'\Deltaz [m]', '\Deltav_z [m/s]'}, {'Actual', 'Reference', 'MPC bound'}, ...
         struct('tLim', [S.t(iFinal), P.tMax]));
+end
+
+if isfield(S, 'boatDCM') && isfield(S, 'droneDCM')   % not in signals.mat files from older runs
+    figScene3D(P, S, meta, G, bargeMesh(bargeSize(1), bargeSize(2), bargeSize(3), bargeSize(4)), ...
+        saveAnimation, animStep);
 end
 
 % show the first page and save the whole viewer
@@ -911,5 +923,131 @@ for g = 1:2
     if g == 1, hLeg = b(occurred); end
 end
 addLegend(hLeg);
+saveFigure(tl, pan, fname, P);
+end
+
+
+function M = poseMatrices(pos, dcm)
+% 4x4 body-to-inertial transforms, one per sample. dcm rows are the logged
+% DCMs stored column-wise; they go through Dcm2Quat into UAV Animation,
+% which means the body-to-inertial rotation is the transpose of the DCM.
+% Linear resampling slightly breaks orthonormality: restored with an SVD.
+N = size(pos, 1);
+M = repmat(eye(4), 1, 1, N);
+for k = 1:N
+    [U, ~, V] = svd(reshape(dcm(k, :), 3, 3));
+    M(1:3, 1:3, k) = (U*V')';
+    M(1:3, 4, k)   = pos(k, :)';
+end
+end
+
+
+function figScene3D(P, S, meta, G, mesh, saveAnim, animStep)
+% 3D scene: barge and drone with their attitude, trajectories, and a slider
+% to move in time. The slider callback uses built-ins only, so it still
+% works when viewer.fig is reopened. Optionally writes animation.mp4.
+fname = 'fig11_scene_3d';
+C   = P.C;
+pan = newPanel(P, fname);
+tl  = tiledlayout(pan, 1, 1, 'Padding', 'compact');
+tl.OuterPosition = [0 0.06 1 0.94];
+title(tl, 'Drone and barge in the inertial frame (move in time with the slider)', ...
+    'FontSize', 13, 'Color', C.ink);
+ax = nexttile(tl);  hold(ax, 'on');
+
+kWin = find(P.t <= P.tMax);
+t    = P.t(kWin);
+Mb   = poseMatrices(S.targetPos(kWin, :), S.boatDCM(kWin, :));
+Md   = poseMatrices(S.dronePos(kWin, :),  S.droneDCM(kWin, :));
+
+% trajectories
+hTd = plot3(ax, S.dronePos(kWin, 1), S.dronePos(kWin, 2), S.dronePos(kWin, 3), '-', ...
+    'Color', C.ink, 'LineWidth', 1.2, 'DisplayName', 'Drone trajectory');
+hTb = plot3(ax, S.targetPos(kWin, 1), S.targetPos(kWin, 2), S.targetPos(kWin, 3), '--', ...
+    'Color', C.ink2, 'LineWidth', 1.2, 'DisplayName', 'Deck centre trajectory');
+
+% barge
+hb = hgtransform(ax);
+patch('Parent', hb, 'Faces', mesh.F(~mesh.isDeck, :), 'Vertices', mesh.V, 'FaceColor', [0.33 0.40 0.48], ...
+    'EdgeColor', [0.2 0.2 0.2], 'FaceLighting', 'flat');
+patch('Parent', hb, 'Faces', mesh.F(mesh.isDeck, :), 'Vertices', mesh.V, 'FaceColor', [0.80 0.80 0.78], ...
+    'EdgeColor', [0.2 0.2 0.2], 'FaceLighting', 'flat');
+deckL = max(mesh.V(:, 1)) - min(mesh.V(:, 1));
+deckW = max(mesh.V(:, 2)) - min(mesh.V(:, 2));
+rPad  = 0.3*min(deckL, deckW);
+th    = linspace(0, 2*pi, 73);
+zPad  = 0.005;                                   % just above the deck, so it is not hidden
+line(rPad*cos(th), rPad*sin(th), zPad*ones(size(th)), 'Color', C.phase(4, :), 'LineWidth', 2, 'Parent', hb);
+line([-1 1 NaN 0 0]*0.4*rPad, [0 0 NaN -1 1]*0.4*rPad, zPad*ones(1, 5), ...
+    'Color', C.phase(4, :), 'LineWidth', 2, 'Parent', hb);
+
+% drone: X frame and rotor discs (rotor positions from setupDrone, body frame)
+hd = hgtransform(ax);
+rp = meta.rotorPos;
+for i = [1 3]                                    % rotors 1-2 and 3-4 are on the same arm
+    line(rp([i i+1], 1), rp([i i+1], 2), [0 0], 'Color', C.ink, 'LineWidth', 2.5, 'Parent', hd);
+end
+rRot = 0.45*min(vecnorm(rp, 2, 2));
+for i = 1:size(rp, 1)
+    patch(rp(i, 1) + rRot*cos(th), rp(i, 2) + rRot*sin(th), zeros(size(th)), C.phase(1, :), ...
+        'FaceAlpha', 0.5, 'EdgeColor', C.phase(1, :), 'FaceLighting', 'none', 'Parent', hd);
+end
+line([0 2*rRot], [0 0], [0 0], 'Color', C.phase(2, :), 'LineWidth', 2, 'Parent', hd);   % body x (nose)
+
+% axes: fixed limits that hold both vehicles over the whole window
+reach = 0.5*hypot(deckL, deckW) + 0.2;
+allP  = [S.dronePos(kWin, :); S.targetPos(kWin, :)];
+lo = min(allP, [], 1) - reach;  hi = max(allP, [], 1) + reach;
+lo(3) = min(lo(3), min(S.targetPos(kWin, 3)) - max(abs(mesh.V(:, 3))) - 0.2);
+axis(ax, 'equal');
+axis(ax, [lo(1) hi(1) lo(2) hi(2) lo(3) hi(3)]);
+view(ax, -35, 25);
+light(ax, 'Style', 'infinite', 'Position', [1 -1 2]);
+xlabel(ax, 'x [m]', 'Color', C.ink);  ylabel(ax, 'y [m]', 'Color', C.ink);  zlabel(ax, 'z [m]', 'Color', C.ink);
+styleAxes(ax, C);
+hTime = text(ax, 0.02, 0.96, '', 'Units', 'normalized', 'FontSize', 11, 'Color', C.ink, ...
+    'FontName', 'Consolas');
+
+% start on the first arrival on target (or the end of the window)
+k0 = numel(t);
+if isfinite(G.tFirst) && G.tFirst <= t(end), k0 = find(t >= G.tFirst, 1); end
+
+n  = numel(t);
+sl = uicontrol(pan, 'Style', 'slider', 'Units', 'normalized', 'Position', [0.08 0.015 0.84 0.03], ...
+    'Min', 1, 'Max', max(n, 2), 'Value', k0, 'SliderStep', [1 10]/max(n - 1, 1));
+sl.UserData = struct('h', {{hb, hd, hTime}}, 'Mb', Mb, 'Md', Md, 't', t);
+sl.Callback = @(s, ~) cellfun(@(h, p, v) set(h, p, v), s.UserData.h, {'Matrix', 'Matrix', 'String'}, ...
+    {s.UserData.Mb(:, :, round(s.Value)), s.UserData.Md(:, :, round(s.Value)), ...
+    sprintf('t = %7.2f s', s.UserData.t(round(s.Value)))});
+try   % follow the slider while dragging (this session only, not stored in viewer.fig)
+    addlistener(sl, 'ContinuousValueChange', @(s, e) s.Callback(s, e));
+catch
+end
+sl.Callback(sl, []);
+
+legend(ax, [hTd, hTb], 'Location', 'northeast', 'Box', 'off', 'FontSize', 10);
+
+if P.save && saveAnim
+    stepK = max(1, round(animStep/meta.Ts));
+    vw = VideoWriter(fullfile(P.outDir, 'animation.mp4'), 'MPEG-4');
+    vw.FrameRate = 1/(stepK*meta.Ts);           % real time
+    open(vw);
+    fig = ancestor(pan, 'figure');
+    for k = 1:stepK:n
+        sl.Value = k;
+        sl.Callback(sl, []);
+        drawnow;
+        fr = getframe(fig);                         % whole window, then drop the menu bar on top
+        if k == 1
+            top = ceil((1 - pan.Position(4))*size(fr.cdata, 1)) + 1;
+            sz  = size(fr.cdata, [1 2]);           % every frame must have the same size
+        end
+        fr.cdata = fr.cdata(top:sz(1), 1:sz(2), :);
+        writeVideo(vw, fr);
+    end
+    close(vw);
+    sl.Value = k0;
+    sl.Callback(sl, []);
+end
 saveFigure(tl, pan, fname, P);
 end
