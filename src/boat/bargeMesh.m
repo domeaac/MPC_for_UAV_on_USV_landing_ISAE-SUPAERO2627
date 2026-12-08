@@ -11,9 +11,10 @@ function mesh = bargeMesh(L, W, H, rake, stlFile)
 %   deck. The hull goes down to z = -H; all four sides are raked by 'rake',
 %   so the hull is symmetric about both the xz and yz planes.
 %
-%   The hull is built with L along x and W along y, then rotated by 90 deg
-%   about z (the deck normal): in the body frame L ends up along y and W
-%   along x.
+%   L is along body x, W along body y. The model already puts the 90 deg
+%   heading offset in the boat DCM fed to UAV Animation (Constant7 in
+%   'DCM PostProcessing for simulation'), so body x is the direction of
+%   motion and the mesh must not be rotated again here.
 %
 %   mesh.V      [8 x 3] vertices [m]
 %   mesh.F      [12 x 3] triangles, outward normals
@@ -30,7 +31,7 @@ yd = W/2;          % deck half width
 xb = xd - rake;    % bottom half length
 yb = yd - rake;    % bottom half width
 
-V = [
+mesh.V = [
     -xd -yd  0     % 1  deck,   -x, -y
      xd -yd  0     % 2  deck,   +x, -y
      xd  yd  0     % 3  deck,   +x, +y
@@ -49,13 +50,6 @@ mesh.F = [
     2 6 7;  2 7 3      % side +x, raked
     1 4 8;  1 8 5      % side -x, raked
     ];
-
-% 90 deg rotation about the deck normal (z). A proper rotation keeps the
-% outward orientation of the faces.
-Rz = [0 -1 0;
-      1  0 0;
-      0  0 1];
-mesh.V = V * Rz.';
 
 mesh.isDeck = false(size(mesh.F, 1), 1);
 mesh.isDeck(1:2) = true;

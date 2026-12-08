@@ -87,8 +87,8 @@ if runSim
         gotoSource(ctrl, 'FLRflag'),  'flagFLARE',      'previous'
         gotoSource(root, 'POS'),      'dronePos',       'linear'
         gotoSource(root, 'A'),        'targetPos',      'linear'     % boat (deck centre) position
-        gotoSource(root, 'C'),        'boatDCM',        'linear'     % boat DCM, as fed to UAV Animation
-        gotoSource(root, 'DCM'),      'droneDCM',       'linear'     % drone DCM, as fed to UAV Animation
+        animDcmSource(root, 2),       'boatDCM',        'linear'     % DCM entering the UAV Animation chain, UAV 2 (boat)
+        animDcmSource(root, 1),       'droneDCM',       'linear'     % DCM entering the UAV Animation chain, UAV 1 (drone)
         outPort([act '/gravity feedforward + actuators mapping']), 'wCmd',   'previous'  % before saturation
         outPort([act '/actuators modeling/Mux']),                  'w',      'linear'    % actual rotor speeds
         outPort([act '/actuators modeling']),                      'wrench', 'linear'    % actual [T Mx My Mz]
@@ -264,6 +264,46 @@ assert(isscalar(b), 'postprocess:goto', ...
     'Expected one active Goto "%s" in %s, found %d.', tag, sys, numel(b));
 lh = get_param(b{1}, 'LineHandles');
 ph = get_param(lh.Inport(1), 'SrcPortHandle');
+end
+
+
+function ph = animDcmSource(root, k)
+% Output port of the DCM that, through Dcm2Quat, gives the rotation of UAV k
+% in the UAV Animation block (k = input order of the concatenation feeding
+% its rotation port). Walks upstream from the animation block, so it follows
+% the wiring of the model instead of a fixed Goto tag. A From block is
+% resolved to the signal feeding its Goto (DataLogging needs a real source).
+anim = find_system(root, 'SearchDepth', 1, 'ReferenceBlock', 'uavutilslib/UAV Animation');
+anim = anim(strcmp(get_param(anim, 'Commented'), 'off'));
+assert(isscalar(anim), 'postprocess:anim', 'Expected one active UAV Animation block in %s, found %d.', ...
+    root, numel(anim));
+
+ph  = srcPort(anim{1}, 2);                   % rotation input (quaternions of all UAVs)
+blk = get_param(ph, 'Parent');
+assert(strcmp(get_param(blk, 'BlockType'), 'Concatenate'), 'postprocess:anim', ...
+    'Rotation input of UAV Animation is not fed by a Concatenate block (%s).', blk);
+ph  = srcPort(blk, k);
+
+for hop = 1:10                               % Reshape / Signal Conversion ... up to Dcm2Quat
+    blk = get_param(ph, 'Parent');
+    if strcmp(get_param(blk, 'BlockType'), 'Dcm2Quat'), break; end
+    assert(hop < 10, 'postprocess:anim', 'No Dcm2Quat found upstream of UAV %d of UAV Animation.', k);
+    ph = srcPort(blk, 1);
+end
+ph  = srcPort(blk, 1);                       % the DCM entering Dcm2Quat
+
+blk = get_param(ph, 'Parent');
+if strcmp(get_param(blk, 'BlockType'), 'From')
+    ph = gotoSource(get_param(blk, 'Parent'), get_param(blk, 'GotoTag'));
+end
+end
+
+
+function ph = srcPort(blk, i)
+% Output port driving input port i of blk.
+lh = get_param(blk, 'LineHandles');
+assert(lh.Inport(i) > 0, 'postprocess:line', 'Input %d of %s is not connected.', i, blk);
+ph = get_param(lh.Inport(i), 'SrcPortHandle');
 end
 
 
