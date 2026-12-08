@@ -1,0 +1,29 @@
+RUN
+  model              model_LMPC_yawVarReallyRelative2
+  git commit         6a7c131 (with uncommitted changes)
+  date               06-Dec-2026 23:08:13
+  MPC                Ts = 0.025 s, prediction P = 10 (0.25 s), control M = 5
+  simulated          250.00 s of 250.00 s (wall time 40.1 s, 6.24x real time)
+
+SCHEDULER
+  radii in/out       r1 = 20/20.1 m, r2 = 5/6.5 m, r3 = 1/Inf m
+  initial |dp|       43.875 m
+  sequence           APPROACH @ 0.025 s  ->  CLOSE-UP @ 87.675 s  ->  LANDING @ 108.100 s  ->  FLARE @ 145.675 s
+  phase switches     3 (of which 0 back to an earlier phase)
+  no MPC active      0.025 s
+
+ARRIVAL (|dp| <= 0.10 m)
+  first reached      239.600 s, |dv| = 0.002 m/s, dv_z = -0.000 m/s
+  stays within from  239.600 s
+  final |dp|         0.0787 m   dp = [0.0463 0.0635 0.0035] m
+  final dv           [-0.0011 -0.0015 -0.0002] m/s
+
+DECK AND CONTACT
+  min dp_z (LANDING+FLARE)   0.0035 m (negative = below the deck)
+  time with dp_z < -1 mm     0.000 s
+  max contact force          0.00 N
+
+ACTUATORS
+  max tilt           20.77 deg
+  rotor speed        507 .. 888 rad/s (limits 150 .. 1000, hover 770)
+  rotor cmd saturated 0.00 % of the active time

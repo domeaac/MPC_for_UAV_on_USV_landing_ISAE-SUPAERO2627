@@ -1,0 +1,31 @@
+Row,APPROACH,CLOSE-UP,LANDING,FLARE,ALL
+Start time [s],0.025,NaN,NaN,NaN,0.025
+Duration [s],250,NaN,NaN,NaN,250
+RMS |dp| [m],536.295722292526,NaN,NaN,NaN,536.295722292526
+Max |dp| [m],1790.46844342618,NaN,NaN,NaN,1790.46844342618
+|dp| at phase end [m],1790.46844342618,NaN,NaN,NaN,1790.46844342618
+RMS |dv| [m/s],14.6455981948681,NaN,NaN,NaN,14.6455981948681
+Max |dv| [m/s],35.0359169880002,NaN,NaN,NaN,35.0359169880002
+Max tilt [deg],176.433620033422,NaN,NaN,NaN,176.433620033422
+Max |w| [deg/s],884.624481699787,NaN,NaN,NaN,884.624481699787
+Pos. bound violated [% time],0,NaN,NaN,NaN,0
+Max pos. violation [m],0,NaN,NaN,NaN,0
+Vel. bound violated [% time],63.02,NaN,NaN,NaN,63.02
+Max vel. violation [m/s],32.1350322950557,NaN,NaN,NaN,32.1350322950557
+Tilt bound violated [% time],64.82,NaN,NaN,NaN,64.82
+Max tilt violation [deg],152.371233621899,NaN,NaN,NaN,152.371233621899
+Rate bound violated [% time],78.75,NaN,NaN,NaN,78.75
+Max rate violation [deg/s],823.382331793198,NaN,NaN,NaN,823.382331793198
+dT at limit [% time],14.69,NaN,NaN,NaN,14.69
+tau_x at limit [% time],77.42,NaN,NaN,NaN,77.42
+tau_y at limit [% time],78.15,NaN,NaN,NaN,78.15
+tau_z at limit [% time],0,NaN,NaN,NaN,0
+Rotor cmd saturated [% time],0,NaN,NaN,NaN,0
+dT reversals [1/s],1.768,NaN,NaN,NaN,1.768
+tau_x reversals [1/s],3.38,NaN,NaN,NaN,3.38
+tau_y reversals [1/s],2.228,NaN,NaN,NaN,2.228
+tau_z reversals [1/s],0,NaN,NaN,NaN,0
+RMS dT requested [N],1.69632543744419,NaN,NaN,NaN,1.69632543744419
+RMS |tau| requested [N m],0.259640291263223,NaN,NaN,NaN,0.259640291263223
+RMS dT rotor tracking error [N],0.177019270247208,NaN,NaN,NaN,0.177019270247208
+RMS |tau| rotor tracking error [N m],0.0452089761051791,NaN,NaN,NaN,0.0452089761051791

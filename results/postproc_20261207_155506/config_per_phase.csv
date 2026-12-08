@@ -1,0 +1,5 @@
+Row,dT_min_N,dT_max_N,tau_x_max_Nm,tau_z_max_Nm,tilt_max_deg,vx_max_mps,vz_max_mps,dpx_min_m,dpx_max_m,dpz_min_m,dpz_max_m,rate_max_degps,weights_out,weights_rate
+APPROACH,-3,3,0.2,0.06,20,2,2,-Inf,Inf,-Inf,Inf,60,[0.3 0.3 0.3 1 1 1 0 0 0 0 0 0],[1 1 1 1]
+CLOSE-UP,-3,3,0.5,0.06,15,2,1.5,-25,25,4,25,45,[1 1 1 1 1 1 0 0 0 0 0 0],[1 1 1 1]
+LANDING,-3,3,0.5,0.06,10,1.5,0.8,-6,6,0.5,6,30,[1 1 1 2 2 2 0.1 0.1 0.1 0 0 0],[1 1 1 1]
+FLARE,-3,3,0.5,0.06,5,0.5,0.4,-1,2,0,2,30,[1 1 1 2 2 2 0.5 0.5 0.5 1 1 1],[1 1 1 1]
