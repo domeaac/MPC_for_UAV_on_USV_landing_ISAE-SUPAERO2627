@@ -13,7 +13,7 @@ boat = setupBoat();
 plane = setupPlane();
 environment = setupEnvironment();
 scheduler = setupScheduler();
-
+ 
 %controller = setupController(); % NLMPC
 %controllerLin = setupLinearController(drone, environment); % LINEAR MPC
 scheduledControllersLin = setupScheduledLinearControllers(drone,environment); % SCHEDULED LINEAR MPCS
