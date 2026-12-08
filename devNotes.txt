@@ -29,8 +29,20 @@ WIP
 - wind modeling
 - robustness analysis framework 
 
+
+
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 OPEN QUESTIONS
 - real boat data
 - disturbance estimation via extended state
 
+
+- STATI DISCRETI: solo white noise sulle linee, segnale discretizzato a 200Hz per il gyro, posizione e velocita a 30Hz
+- piattaforma che si muove
+- incertezze posizione piattaforma
+- finsici di fare i pesi in continuo
+- spegni motori qualche cm sopra
+No sensori -> re-tuning
+
+Movimenti 
