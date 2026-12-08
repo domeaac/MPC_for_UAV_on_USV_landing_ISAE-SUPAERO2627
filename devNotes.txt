@@ -38,6 +38,14 @@ OPEN QUESTIONS
 - disturbance estimation via extended state
 
 
+
+
+
+
+
+- traiettora esatta nel tempo nota all' MPC
+- poi disturbata
+
 - STATI DISCRETI: solo white noise sulle linee, segnale discretizzato a 200Hz per il gyro, posizione e velocita a 30Hz
 - piattaforma che si muove
 - incertezze posizione piattaforma

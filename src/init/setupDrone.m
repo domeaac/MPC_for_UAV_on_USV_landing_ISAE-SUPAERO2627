@@ -29,7 +29,9 @@ act.B = [ones(1,4); act.pos(:,2)'; -act.pos(:,1)'; act.km*act.dir];
 drone.actuators = act;
 
 % SIM initialisation 
-drone.x0 = [15; 15; 15]; % m
+
+drone.x0 = [1; 1; 3]; % m
+%drone.x0 = [15; 15; 15]; % m
 drone.v0 = [0; 0; 0]; % m/s
 drone.w0 = [0; 0; 0]; % rad/s
 

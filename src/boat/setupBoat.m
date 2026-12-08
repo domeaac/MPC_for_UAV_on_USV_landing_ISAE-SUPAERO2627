@@ -16,8 +16,8 @@ boat.inertia = [25, 0, 0;
 boat.inertia_diagonalForm = [25; 5; 6]; % kg/m^2
 
 boat.initialDCM = [1, 0, 0;
-    0, 1, 0;
-    0, 0, 1]; % []
+    0, cos(165), -sin(165);
+    0, sin(165), cos(165)]; % []
 
 out = boat;
 

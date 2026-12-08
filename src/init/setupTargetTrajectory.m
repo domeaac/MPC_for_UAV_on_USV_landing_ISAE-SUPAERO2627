@@ -19,8 +19,8 @@ out.target.x0 = [2; 3; 5]; % m
 out.target.staticAttitudeFlag = 0;
 
 out.target.initialDCM = [1, 0, 0;
-    0, 1, 0;
-    0, 0, 1];
+    0, cos(15), sin(15);
+    0, -sin(15), cos(15)];
 
 out.target.attitude_euler = @(t) [0; 0; pi/2] + [0; 0; out.w * t];
 
