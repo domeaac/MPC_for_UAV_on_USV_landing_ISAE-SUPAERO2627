@@ -11,6 +11,8 @@ CLOSED NOTES
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%  
 KEEP IN MIND
 
+- transitions between MPC scheduled phases cause oscillations in inputs
+
 - an autocoded version on my esp32 was able to run a 41 Hz loop:
 
 Output of the sim:
