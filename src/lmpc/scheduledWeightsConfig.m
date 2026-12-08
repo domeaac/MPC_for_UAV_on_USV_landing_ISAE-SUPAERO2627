@@ -13,7 +13,7 @@ function out = scheduledWeightsConfig()
 out.out  = [0.3 0.3 0.3  1 1 1  0   0   0    0   0   0  ; % APPROACH 
             1   1   1    1 1 1  0.2 0.2 0.2  0.5 0.5 0.5; % CLOSEUP
             1   1   1    2 2 2  0.1 0.1 0.1  0.5 0.5 0.5; % LANDING
-            1   1   1    2 2 2  0.5 0.5 0.5  1   1   1  ]; % FLARE 
+            1   1   1    2 2 2  1 1 1  1   1   1  ]; % FLARE 
 
 out.rate = [0.2  0.2  0.2  0.2 ;
             0.1  0.1  0.1  0.1 ;

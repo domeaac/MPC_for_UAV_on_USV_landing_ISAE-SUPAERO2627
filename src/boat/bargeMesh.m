@@ -15,8 +15,8 @@ function mesh = bargeMesh(L, W, H, rake, stlFile)
 %   mesh.F      [12 x 3] triangles, outward normals
 %   mesh.isDeck [12 x 1] true for the two deck triangles
 
-if nargin < 1 || isempty(L),    L = 3;    end
-if nargin < 2 || isempty(W),    W = 1.5;  end
+if nargin < 1 || isempty(L),    L = 1.5;    end
+if nargin < 2 || isempty(W),    W = 3;  end
 if nargin < 3 || isempty(H),    H = 0.35; end
 if nargin < 4 || isempty(rake), rake = 0.4; end
 assert(rake >= 0 && rake < L/2, 'bargeMesh:rake', 'rake must be in [0, L/2).');

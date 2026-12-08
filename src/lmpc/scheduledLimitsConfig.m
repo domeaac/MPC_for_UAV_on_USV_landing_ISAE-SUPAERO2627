@@ -24,8 +24,8 @@ out.yaw    = [ -0.06 0.06 ;
 %              [deg]
 out.tilt   = [ 20 ;
                15 ;
-               10 ;
-               5 ];
+               15 ;
+               15 ];
 
 %              |v| max [m/s], Inf = free
 out.vel    = [ 2   2   2   ;
@@ -35,13 +35,13 @@ out.vel    = [ 2   2   2   ;
 
 out.posMin = [ -inf -inf -inf ;
                val-25 val-25 val+4 ;
-               val-6 val-6 val+0.5 ;
+               val-6 val-6 val+0.4 ;
                val-1 val-1 val ];
 
 out.posMax = [  inf  inf  inf ;
                 val+25  val+25  val+25 ;
                 val+6  val+6  val+6 ;
-                val+2  val+2  val+2 ];
+                val+1  val+1  val+2 ];
 
 %               [deg/s] - tighter values are violated anyway and only add conflicts
 out.angRate = [ 60 60 60 ;
