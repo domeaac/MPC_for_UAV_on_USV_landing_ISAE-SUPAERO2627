@@ -15,7 +15,7 @@ boat.inertia = [25, 0, 0;
 
 boat.inertia_diagonalForm = [25; 5; 6]; % kg/m^2
 
-angle = 5;
+angle = 15;
 phi0 = deg2rad(angle);   % rollio iniziale
 boat.initialDCM = [1, 0, 0;
                    0, cos(phi0), -sin(phi0);
