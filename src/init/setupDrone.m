@@ -30,7 +30,7 @@ drone.actuators = act;
 
 % SIM initialisation 
 
-drone.x0 = [1; 1; 3]; % m
+drone.x0 = [15; 10; 5]; % m
 %drone.x0 = [15; 15; 15]; % m
 drone.v0 = [0; 0; 0]; % m/s
 drone.w0 = [0; 0; 0]; % rad/s

@@ -37,12 +37,6 @@ OPEN QUESTIONS
 - real boat data
 - disturbance estimation via extended state
 
-
-
-
-
-
-
 - traiettora esatta nel tempo nota all' MPC
 - poi disturbata
 

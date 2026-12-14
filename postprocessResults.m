@@ -39,7 +39,7 @@ runSim        = true;
 model         = "model_LMPC_yawVarReallyRelative2";
 StopTime      = 250;          % s
 signalsFile   = "";           % runSim = false: path to a signals.mat from an earlier run
-saveOutputs   = true;
+saveOutputs   = false;
 outRoot       = "results";
 arrivalRadius = 0.10;         % m, |dp| below which the drone counts as on target
 tPlotMax      = [];           % s, end of the time axis in the plots ([] = auto: settled + 15 s)
