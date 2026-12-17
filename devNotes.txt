@@ -48,3 +48,10 @@ OPEN QUESTIONS
 No sensori -> re-tuning
 
 Movimenti 
+
+
+%%%%%%%%%%%%%%%%% MEETING NOTES
+Delay margins using full state delay 
+Robustness to tiny changes in hyperparameters (weights)
+Noise in general
+

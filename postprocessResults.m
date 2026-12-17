@@ -31,6 +31,7 @@
 % Needs MATLAB R2023a or later (xregion).
 
 clear; close all; clc;
+close all force
 addpath(genpath(pwd))
 oldVerbosity = mpcverbosity('off');   % no MPC Toolbox messages in the Command Window
 
@@ -204,6 +205,7 @@ plotChannels(P, 'fig04_relative_velocity', 'Relative velocity (drone - target)',
     {'\Deltav_x [m/s]', '\Deltav_y [m/s]', '\Deltav_z [m/s]'}, {'Actual', 'Reference', 'MPC bound'});
 
 tiltMax = 2*asind(clampUnit(D.ovMax(:, 7:8)));
+tiltMax(~isfinite(D.ovMax(:, 7:8))) = NaN;
 noBound = NaN(size(D.eul, 1), 1);
 plotChannels(P, 'fig05_attitude', 'Drone attitude (ZYX Euler angles from the MPC quaternion state)', ...
     D.eul, D.eulRef, [-tiltMax, noBound], [tiltMax, noBound], ...
