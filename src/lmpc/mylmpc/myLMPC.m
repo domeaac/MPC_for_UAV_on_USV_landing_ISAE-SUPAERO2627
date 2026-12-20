@@ -7,7 +7,7 @@ function [u, info] = myLMPC(model, state, reference, tP, weights, limits)
 %   model       discrete-time ss model:  x(k+1) = A x(k) + B u(k),  y(k) = C x(k)
 %   state       struct
 %                 .x        current state x(k)                 (n x 1)
-%                 .x_prev   previous state x(k-1)              (n x 1)
+%                 .x_prev   previous state x(k-1)              (n x 1), not used (dx from the model)
 %                 .u_prev   input applied at the last step     (m x 1)
 %   reference   p x 1        one target, held over the whole horizon
 %               (p*tP) x 1   full trajectory [r(k+1); ...; r(k+tP)]
@@ -49,7 +49,12 @@ Z = cache.Z;
 S = cache.S;
 
 
-xa = [state.x - state.x_prev;         % dx(k)
+% dx(k) from the model, not from the measured x_prev: x(k-1) = A \ (x(k) - B*u_prev).
+% This is the toolbox formulation (u_prev keeps acting in the prediction).
+% With the measured x_prev the unmodelled motor lag makes dx too small, the
+% controller over-reacts and the torques chatter between their limits.
+% state.x_prev is no longer used.
+xa = [state.x - Phi \ (state.x - Gamma*state.u_prev(:));   % dx(k)
       C * state.x];                   % y(k)
 
 Rp = reference(:);
