@@ -1,9 +1,9 @@
-function [u, exitflag, cost] = myLMPC_block(x, x_prev, u_prev, r, wy, wdu, uMin, uMax, duMin, duMax, P)
+function [u, exitflag, cost] = myLMPC_block(x, x_prev, u_prev, r, wy, wdu, uMin, uMax, duMin, duMax, yMin, yMax, ecr, wecr, P)
 % Simulink wrapper around myLMPC, for use inside a MATLAB Function block.
 %
 % The block body is just:
-%     function [u, exitflag, cost] = fcn(x, x_prev, u_prev, r, wy, wdu, uMin, uMax, duMin, duMax, P)
-%     [u, exitflag, cost] = myLMPC_block(x, x_prev, u_prev, r, wy, wdu, uMin, uMax, duMin, duMax, P);
+%     function [u, exitflag, cost] = fcn(x, x_prev, u_prev, r, wy, wdu, uMin, uMax, duMin, duMax, yMin, yMax, ecr, wecr, P)
+%     [u, exitflag, cost] = myLMPC_block(x, x_prev, u_prev, r, wy, wdu, uMin, uMax, duMin, duMax, yMin, yMax, ecr, wecr, P);
 %
 % P is a block *Parameter* (Ports and Data Manager -> Scope: Parameter, Tunable off),
 % built in the workspace by setupCustomLMPC: only the structure (A, B, C, Ts, tP).
@@ -11,15 +11,16 @@ function [u, exitflag, cost] = myLMPC_block(x, x_prev, u_prev, r, wy, wdu, uMin,
 %
 % Signals (inports):
 %   x      STATE (n x 1), as the MPC block's x[k|k] inport
-%   x_prev STATE through a Unit Delay with sample time P.Ts (0.025, NOT the 0.0025
-%          base rate), placed OUTSIDE the Enabled subsystem so it keeps updating
-%          while the phase is inactive
-%   u_prev the applied MV, as the MPC block's ext.mv inport (Delay3)
+%   x_prev STATE through a Delay with sample time P.Ts
+%   u_prev the applied MV through a Delay with sample time P.Ts
 %   r      reference, as the MPC block's ref inport (1 x p is fine, myLMPC uses r(:))
 %   wy     output weights            (1 x p)   like the MPC block's ywt inport
 %   wdu    input-rate weights        (1 x m)   like duwt, must be > 0
-%   uMin, uMax    input bounds       (m x 1)   -Inf / Inf for "no limit"
-%   duMin, duMax  input-rate bounds  (m x 1)   -Inf / Inf for "no limit"
+%   uMin, uMax    input bounds       (m x 1)   hard, -Inf / Inf for "no limit"
+%   duMin, duMax  input-rate bounds  (m x 1)   hard, -Inf / Inf for "no limit"
+%   yMin, yMax    output bounds      (p x 1)   soft, -Inf / Inf for "no limit"
+%   ecr           ECR of each output (p x 1)   0 = hard
+%   wecr          slack weight       (1 x 1)   like Weights.ECR
 % Fix each inport size in Ports and Data Manager: it must not change during the run.
 %
 % This file is compiled by Simulink; myLMPC is not: coder.extrinsic sends that call
@@ -37,11 +38,15 @@ state.u_prev = u_prev;
 
 weights.OutputVariables          = wy;
 weights.ManipulatedVariablesRate = wdu;
+weights.ECR                      = wecr;
 
 limits.uMin  = uMin;
 limits.uMax  = uMax;
 limits.duMin = duMin;
 limits.duMax = duMax;
+limits.yMin  = yMin;
+limits.yMax  = yMax;
+limits.ecr   = ecr;
 
 m = size(P.B, 2);
 

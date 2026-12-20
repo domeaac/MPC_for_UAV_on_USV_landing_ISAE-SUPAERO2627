@@ -15,9 +15,12 @@ function [u, info] = myLMPC(model, state, reference, tP, weights, limits)
 %   weights     struct, same meaning as in the MPC Toolbox (weights are squared in the cost)
 %                 .OutputVariables            (1 x p)
 %                 .ManipulatedVariablesRate   (1 x m), must be > 0
-%   limits      struct, hard constraints (use -Inf / Inf for "no limit")
-%                 .uMin,  .uMax               bounds on u          (m x 1)
-%                 .duMin, .duMax              bounds on du         (m x 1)
+%                 .ECR                        slack weight (scalar), toolbox default 1e5
+%   limits      struct (use -Inf / Inf for "no limit")
+%                 .uMin,  .uMax               hard bounds on u     (m x 1)
+%                 .duMin, .duMax              hard bounds on du    (m x 1)
+%                 .yMin,  .yMax               soft bounds on y     (p x 1), optional
+%                 .ecr                        ECR of each output   (p x 1), 0 = hard
 %
 % OUTPUTS
 %   u           input to apply now:  u(k) = u(k-1) + du(k)     (m x 1)
@@ -107,13 +110,41 @@ b  = b(ok);
 lb = repmat(limits.duMin(:), tP, 1);
 ub = repmat(limits.duMax(:), tP, 1);
 
-opts = optimoptions('quadprog', 'Display', 'off');
-[dU, J, exitflag] = quadprog(H, f, A, b, [], [], lb, ub, [], opts);
+% Output constraints, soft as in the MPC Toolbox: one slack eps >= 0 for the whole horizon
+%   Ymin - eps*V <= Y <= Ymax + eps*V,   cost += ECR * eps^2   (V = ecr, 0 = hard)
+% Optimisation variable becomes [dU; eps].
+if isfield(limits, 'yMin')
+    Ymin = repmat(limits.yMin(:), tP, 1);
+    Ymax = repmat(limits.yMax(:), tP, 1);
+    V    = repmat(limits.ecr(:),  tP, 1);
+    Y0   = W*xa;                      % Y = Y0 + Z*dU
+
+    Ay = [ Z, -V;
+          -Z, -V];
+    by = [ Ymax - Y0;
+           Y0 - Ymin];
+    ok = isfinite(by);                % droppa row senza constraints
+
+    A  = [A, zeros(size(A, 1), 1);
+          Ay(ok, :)];
+    b  = [b; by(ok)];
+    H  = blkdiag(H, 2*weights.ECR);
+    f  = [f; 0];
+    lb = [lb; 0];
+    ub = [ub; Inf];
+end
+
+% active-set, like the toolbox: interior-point finds the same point but with a large
+% slack (ECR weight 1e5) it often fails to certify it (exitflag 0)
+opts = optimoptions('quadprog', 'Algorithm', 'active-set', 'Display', 'off');
+z0   = zeros(numel(f), 1);
+[z, J, exitflag] = quadprog(H, f, A, b, [], [], lb, ub, z0, opts);
 
 if exitflag <= 0                      % se ho no solution allora keep the previous input
-    dU = zeros(m*tP, 1);
-    J  = NaN;                         % quadprog may return [] here; keep info fixed-size for Simulink
+    z = zeros(numel(f), 1);
+    J = NaN;                          % quadprog may return [] here; keep info fixed-size for Simulink
 end
+dU = z(1:m*tP);
 
 u = state.u_prev(:) + dU(1:m);
 
