@@ -106,12 +106,13 @@ b  = b(ok);
 % duMin <= dU <= duMax
 lb = repmat(limits.duMin(:), tP, 1);
 ub = repmat(limits.duMax(:), tP, 1);
-s
+
 opts = optimoptions('quadprog', 'Display', 'off');
 [dU, J, exitflag] = quadprog(H, f, A, b, [], [], lb, ub, [], opts);
 
 if exitflag <= 0                      % se ho no solution allora keep the previous input
     dU = zeros(m*tP, 1);
+    J  = NaN;                         % quadprog may return [] here; keep info fixed-size for Simulink
 end
 
 u = state.u_prev(:) + dU(1:m);

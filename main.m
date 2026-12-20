@@ -13,14 +13,28 @@ boat = setupBoat();
 plane = setupPlane();
 environment = setupEnvironment();
 scheduler = setupScheduler();
- 
-%controller = setupController(); % NLMPC
-%controllerLin = setupLinearController(drone, environment); % LINEAR MPC
+
+% NLMPC
+%controller = setupController(); 
+
+% LINEAR MPC
+%controllerLin = setupLinearController(drone, environment); 
+
+% SCHEDULED MPC
 scheduledControllersLin = setupScheduledLinearControllers(drone,environment); % SCHEDULED LINEAR MPCS
 mpcAPPROACH = scheduledControllersLin.APPROACH;
 mpcCLOSEUP  = scheduledControllersLin.CLOSEUP;
 mpcLANDING  = scheduledControllersLin.LANDING;
 mpcFLARE    = scheduledControllersLin.FLARE;
+
+% CUSTOM MPC FUNCTION
+plant = scheduledControllersLin.LANDING.Model.Plant;
+P = setupCustomLMPC(plant, scheduledControllersLin.LANDING.Ts, ...
+                    scheduledControllersLin.LANDING.PredictionHorizon);
+
+% P = setupCustomLMPC(sys, Ts, tP);
+% Ts = 0.025;  tP = 20;
+
 
 %% RUN
 load_system(model);
