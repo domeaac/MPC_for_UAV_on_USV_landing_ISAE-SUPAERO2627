@@ -110,7 +110,7 @@ s
 opts = optimoptions('quadprog', 'Display', 'off');
 [dU, J, exitflag] = quadprog(H, f, A, b, [], [], lb, ub, [], opts);
 
-if exitflag <= 0                      % se ho no solution alloraa keep the previous input
+if exitflag <= 0                      % se ho no solution allora keep the previous input
     dU = zeros(m*tP, 1);
 end
 
