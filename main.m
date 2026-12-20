@@ -32,8 +32,9 @@ plant = scheduledControllersLin.LANDING.Model.Plant;
 P = setupCustomLMPC(plant, scheduledControllersLin.LANDING.Ts, ...
                     scheduledControllersLin.LANDING.PredictionHorizon);
 
-% P = setupCustomLMPC(sys, Ts, tP);
 % Ts = 0.025;  tP = 20;
+% P = setupCustomLMPC(plant, Ts, tP);
+
 
 
 %% RUN
